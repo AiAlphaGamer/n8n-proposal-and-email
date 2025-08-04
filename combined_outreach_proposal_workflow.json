@@ -1,0 +1,218 @@
+{
+  "name": "Combined Outreach & Proposal Automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "sheetId": "={{$env.SHEET_ID}}",
+        "range": "={{$env.SHEET_TAB_NAME}}!A:Z"
+      },
+      "id": "2",
+      "name": "Read Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "batchSize": 1
+      },
+      "id": "3",
+      "name": "Split Rows",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 1,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/pagespeedonline/v5/runPagespeed",
+        "method": "GET",
+        "queryParametersUi": {
+          "parameter": [
+            {
+              "name": "url",
+              "value": "={{$json["Website"]}}"
+            }
+          ]
+        }
+      },
+      "id": "4",
+      "name": "Check Page Speed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [850, 200]
+    },
+    {
+      "parameters": {
+        "url": "={{$json["Website"]}}",
+        "responseFormat": "string",
+        "jsonParameters": false
+      },
+      "id": "5",
+      "name": "Get HTML Source",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [850, 400]
+    },
+    {
+      "parameters": {
+        "mode": "mergeByIndex",
+        "keepAllData": true
+      },
+      "id": "6",
+      "name": "Merge Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 1,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a helpful, professional writing agent."
+            },
+            {
+              "role": "user",
+              "content": "The following JSON object contains lead data: {{ $json }}. Generate two outputs: 1) A proposal object with fields: proposalTitle, oneLineDescription, problemOverview, problem, problemPainPointOne, problemPainPointTwo, problemPainPointThree, solutionWhatWeCanOffer, solutionGetsRidOfPainPoints, goalOneShortDescription, goalTwoShortDescription, goalThreeShortDescription, whatWillBeDone, howItWillBeDone, milestoneOne, milestoneOneProjectedDate, milestoneOneDescription, milestoneTwo, milestoneTwoProjectedDate, milestoneTwoDescription, milestoneThree, milestoneThreeProjectedDate, milestoneThreeDescription. 2) Email details: emailSubject, emailBody. Return a single JSON with both under keys 'proposal' and 'email'."
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "id": "7",
+      "name": "Generate with OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [1250, 300]
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": "={{$env.TEMPLATE_FILE_ID}}",
+        "name": "Copy of {{ $json.proposal.proposalTitle }}"
+      },
+      "id": "8",
+      "name": "Copy Template",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [1450, 300]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{$json.id}}",
+        "actionsUi": {
+          "actionFields": [
+            { "action": "replaceAll", "text": "{{proposalTitle}}", "replaceText": "={{ $json.proposal.proposalTitle }}"},
+            { "action": "replaceAll", "text": "{{oneLineDescription}}", "replaceText": "={{ $json.proposal.oneLineDescription }}"},
+            { "action": "replaceAll", "text": "{{problemOverview}}", "replaceText": "={{ $json.proposal.problemOverview }}"},
+            { "action": "replaceAll", "text": "{{problem}}", "replaceText": "={{ $json.proposal.problem }}"},
+            { "action": "replaceAll", "text": "{{problemPainPointOne}}", "replaceText": "={{ $json.proposal.problemPainPointOne }}"},
+            { "action": "replaceAll", "text": "{{problemPainPointTwo}}", "replaceText": "={{ $json.proposal.problemPainPointTwo }}"},
+            { "action": "replaceAll", "text": "{{problemPainPointThree}}", "replaceText": "={{ $json.proposal.problemPainPointThree }}"},
+            { "action": "replaceAll", "text": "{{solutionWhatWeCanOffer}}", "replaceText": "={{ $json.proposal.solutionWhatWeCanOffer }}"},
+            { "action": "replaceAll", "text": "{{solutionGetsRidOfPainPoints}}", "replaceText": "={{ $json.proposal.solutionGetsRidOfPainPoints }}"},
+            { "action": "replaceAll", "text": "{{goalOneShortDescription}}", "replaceText": "={{ $json.proposal.goalOneShortDescription }}"},
+            { "action": "replaceAll", "text": "{{goalTwoShortDescription}}", "replaceText": "={{ $json.proposal.goalTwoShortDescription }}"},
+            { "action": "replaceAll", "text": "{{goalThreeShortDescription}}", "replaceText": "={{ $json.proposal.goalThreeShortDescription }}"},
+            { "action": "replaceAll", "text": "{{whatWillBeDone}}", "replaceText": "={{ $json.proposal.whatWillBeDone }}"},
+            { "action": "replaceAll", "text": "{{howItWillBeDone}}", "replaceText": "={{ $json.proposal.howItWillBeDone }}"},
+            { "action": "replaceAll", "text": "{{milestoneOne}}", "replaceText": "={{ $json.proposal.milestoneOne }}"},
+            { "action": "replaceAll", "text": "{{milestoneOneProjectedDate}}", "replaceText": "={{ $json.proposal.milestoneOneProjectedDate }}"},
+            { "action": "replaceAll", "text": "{{milestoneOneDescription}}", "replaceText": "={{ $json.proposal.milestoneOneDescription }}"},
+            { "action": "replaceAll", "text": "{{milestoneTwo}}", "replaceText": "={{ $json.proposal.milestoneTwo }}"},
+            { "action": "replaceAll", "text": "{{milestoneTwoProjectedDate}}", "replaceText": "={{ $json.proposal.milestoneTwoProjectedDate }}"},
+            { "action": "replaceAll", "text": "{{milestoneTwoDescription}}", "replaceText": "={{ $json.proposal.milestoneTwoDescription }}"},
+            { "action": "replaceAll", "text": "{{milestoneThree}}", "replaceText": "={{ $json.proposal.milestoneThree }}"},
+            { "action": "replaceAll", "text": "{{milestoneThreeProjectedDate}}", "replaceText": "={{ $json.proposal.milestoneThreeProjectedDate }}"},
+            { "action": "replaceAll", "text": "{{milestoneThreeDescription}}", "replaceText": "={{ $json.proposal.milestoneThreeDescription }}"}          
+          ]
+        }
+      },
+      "id": "9",
+      "name": "Update Document",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [1650, 300]
+    },
+    {
+      "parameters": {
+        "operation": "export",
+        "fileId": "={{$json.id}}",
+        "exportMimeType": "application/pdf"
+      },
+      "id": "10",
+      "name": "Export PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [1850, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "me@example.com",
+        "toEmail": "={{ $json.email.emailAddress }}",
+        "subject": "={{ $json.email.emailSubject }}",
+        "text": "={{ $json.email.emailBody }}",
+        "attachmentsUi": {
+          "parameter": [
+            {
+              "binaryProperty": "data",
+              "fileName": "={{ $json.proposal.proposalTitle }}.pdf"
+            }
+          ]
+        }
+      },
+      "id": "11",
+      "name": "Send Gmail",
+      "type": "n8n-nodes-base.gmailSend",
+      "typeVersion": 1,
+      "position": [2050, 300]
+    },
+    {
+      "parameters": {
+        "waitFor": "1s"
+      },
+      "id": "12",
+      "name": "Delay",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [2250, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{"node": "2", "type": "main", "index": 0}]] },
+    "Read Google Sheet": { "main": [[{"node": "3", "type": "main", "index": 0}]] },
+    "Split Rows": {
+      "main": [
+        [{"node": "4", "type": "main", "index": 0}],
+        [{"node": "5", "type": "main", "index": 0}]
+      ]
+    },
+    "Check Page Speed": { "main": [[{"node": "6", "type": "main", "index": 0}]] },
+    "Get HTML Source": { "main": [[{"node": "6", "type": "main", "index": 1}]] },
+    "Merge Data": { "main": [[{"node": "7", "type": "main", "index": 0}]] },
+    "Generate with OpenAI": { "main": [[{"node": "8", "type": "main", "index": 0}]] },
+    "Copy Template": { "main": [[{"node": "9", "type": "main", "index": 0}]] },
+    "Update Document": { "main": [[{"node": "10", "type": "main", "index": 0}]] },
+    "Export PDF": { "main": [[{"node": "11", "type": "main", "index": 0}]] },
+    "Send Gmail": { "main": [[{"node": "12", "type": "main", "index": 0}]] },
+    "Delay": { "main": [[{"node": "3", "type": "main", "index": 0}]] }
+  ],
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
